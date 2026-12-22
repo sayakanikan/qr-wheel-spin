@@ -53,6 +53,45 @@ function normalizeAngle(rad: number): number {
   return ((rad % twoPi) + twoPi) % twoPi;
 }
 
+const MAX_VISUAL_SLICES = 32;
+
+function getVisualWheel(
+  list: WheelParticipant[],
+  winnerIndex?: number,
+  seedId?: string,
+): { items: WheelParticipant[]; visualWinnerIndex: number } {
+  if (list.length <= MAX_VISUAL_SLICES) {
+    return { items: list, visualWinnerIndex: winnerIndex ?? -1 };
+  }
+
+  if (winnerIndex === undefined || winnerIndex < 0 || winnerIndex >= list.length) {
+    return { items: list.slice(0, MAX_VISUAL_SLICES), visualWinnerIndex: -1 };
+  }
+
+  const startOffset = seedId
+    ? Math.floor(hashSeed(seedId) * list.length)
+    : 0;
+  const picked: WheelParticipant[] = [];
+  const step = Math.max(1, Math.floor(list.length / MAX_VISUAL_SLICES));
+  const idx = startOffset;
+  let winnerPos = -1;
+
+  for (let i = 0; i < MAX_VISUAL_SLICES; i++) {
+    const candidateIdx = (idx + i * step) % list.length;
+    if (candidateIdx === winnerIndex) winnerPos = picked.length;
+    picked.push(list[candidateIdx]);
+  }
+
+  if (winnerPos === -1) {
+    winnerPos = seedId
+      ? Math.floor(hashSeed(`${seedId}:pos`) * MAX_VISUAL_SLICES)
+      : 0;
+    picked[winnerPos] = list[winnerIndex];
+  }
+
+  return { items: picked, visualWinnerIndex: winnerPos };
+}
+
 function truncateLabel(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -166,10 +205,14 @@ export function WheelCanvas({
     const wheelRadius = outerRadius - 14;
 
     const anim = spinAnimRef.current;
-    const list =
+    const rawList =
       anim && !anim.completed && anim.snapshot.length > 0
         ? anim.snapshot
         : participantsRef.current;
+    const list =
+      anim && !anim.completed && anim.snapshot.length > 0
+        ? anim.snapshot
+        : getVisualWheel(rawList).items;
 
     let pointerTilt = 0;
     let isActivelySpinning = false;
@@ -293,8 +336,8 @@ export function WheelCanvas({
         ctx.restore();
       }
 
-      // Chasing bezel bulbs at slice boundaries (or 16 bulbs minimum)
-      const bulbCount = Math.max(count, 16);
+      // Chasing bezel bulbs at slice boundaries (16 to 32 bulbs)
+      const bulbCount = Math.min(Math.max(count, 16), 32);
       const bulbStep = (Math.PI * 2) / bulbCount;
       const chasePhase = isActivelySpinning
         ? Math.floor(performance.now() / 110) % 2
@@ -411,11 +454,17 @@ export function WheelCanvas({
       return;
     }
 
-    const count = activeSpin.participantsSnapshot.length;
+    const { items: visualSnapshot, visualWinnerIndex } = getVisualWheel(
+      activeSpin.participantsSnapshot,
+      activeSpin.winnerIndex,
+      activeSpin.id,
+    );
+
+    const count = visualSnapshot.length;
     const sliceAngle = (Math.PI * 2) / count;
     const jitter = (hashSeed(activeSpin.id) - 0.5) * 0.5 * sliceAngle;
     const desiredMod = normalizeAngle(
-      -Math.PI / 2 - (activeSpin.winnerIndex + 0.5) * sliceAngle + jitter,
+      -Math.PI / 2 - (visualWinnerIndex + 0.5) * sliceAngle + jitter,
     );
     const startRotation = normalizeAngle(rotationRef.current);
     const delta = normalizeAngle(desiredMod - startRotation);
@@ -432,7 +481,7 @@ export function WheelCanvas({
       targetRotation,
       localStartMs: performance.now() - elapsedAlready,
       durationMs: activeSpin.durationMs,
-      snapshot: activeSpin.participantsSnapshot,
+      snapshot: visualSnapshot,
       completed: false,
     };
 
@@ -476,6 +525,12 @@ export function WheelCanvas({
       >
         <span>{soundEnabled ? 'Suara Aktif' : 'Suara Mati'}</span>
       </button>
+      {participants.length > MAX_VISUAL_SLICES && (
+        <p className="mt-2 text-xs text-[#64748B]">
+          Menampilkan {MAX_VISUAL_SLICES} dari {participants.length} peserta di
+          roda (semua peserta tetap diundi).
+        </p>
+      )}
     </div>
   );
 }

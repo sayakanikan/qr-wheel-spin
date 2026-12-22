@@ -1,11 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import { useWheelState } from '@/components/useWheelState';
 import { WheelCanvas } from '@/components/WheelCanvas';
 import { WinnersList } from '@/components/WinnersList';
 
 export default function WatchPage() {
   const { state, serverOffset, loading, error, refresh } = useWheelState(1500);
+  const [showAllPills, setShowAllPills] = useState(false);
 
   const isSpinning = Boolean(state?.activeSpin);
   const latestWinner =
@@ -106,16 +108,32 @@ export default function WatchPage() {
                     Belum ada peserta di roda.
                   </p>
                 ) : (
-                  <div className="mt-3 flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
-                    {state.participants.map((p) => (
-                      <span
-                        key={p.id}
-                        className="rounded-full border border-[#DCE6F7] bg-[#F4F7FC] px-2.5 py-1 text-xs font-medium text-[#0A1F44]"
+                  <>
+                    <div className="mt-3 flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+                      {(showAllPills
+                        ? state.participants
+                        : state.participants.slice(0, 40)
+                      ).map((p) => (
+                        <span
+                          key={p.id}
+                          className="rounded-full border border-[#DCE6F7] bg-[#F4F7FC] px-2.5 py-1 text-xs font-medium text-[#0A1F44]"
+                        >
+                          {p.name}
+                        </span>
+                      ))}
+                    </div>
+                    {state.participants.length > 40 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllPills((v) => !v)}
+                        className="mt-2.5 text-xs font-semibold text-[#0033A0] hover:text-[#0D6EFD]"
                       >
-                        {p.name}
-                      </span>
-                    ))}
-                  </div>
+                        {showAllPills
+                          ? 'Tampilkan lebih sedikit'
+                          : `Lihat semua (${state.participants.length})`}
+                      </button>
+                    )}
+                  </>
                 )}
               </section>
             </aside>

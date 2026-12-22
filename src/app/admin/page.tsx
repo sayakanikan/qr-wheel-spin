@@ -42,6 +42,9 @@ export default function AdminPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [nowTick, setNowTick] = useState(0);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [tableLimit, setTableLimit] = useState(50);
+  const [showAllPills, setShowAllPills] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,6 +78,24 @@ export default function AdminPage() {
       (typeof window !== 'undefined' ? window.location.origin : '');
     return `${origin}/join?token=${encodeURIComponent(state.session.token)}`;
   }, [state?.session.active, state?.session.token, baseUrlOverride]);
+
+  const allParticipants = useMemo(
+    () => state?.allParticipants ?? [],
+    [state?.allParticipants],
+  );
+
+  const filteredParticipants = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return allParticipants;
+    return allParticipants.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.company.toLowerCase().includes(q) ||
+        p.phone.toLowerCase().includes(q),
+    );
+  }, [allParticipants, searchQuery]);
+
+  const visibleParticipants = filteredParticipants.slice(0, tableLimit);
 
   useEffect(() => {
     if (!joinUrl) return;
@@ -398,8 +419,6 @@ export default function AdminPage() {
         (nowTick ? nowTick + serverOffset : state.serverNow)
       : null;
 
-  const allParticipants = state?.allParticipants ?? [];
-
   return (
     <div className="min-h-screen flex flex-col">
       <header className="border-b border-[#DCE6F7] bg-white/90 backdrop-blur-sm">
@@ -515,16 +534,32 @@ export default function AdminPage() {
                 </span>
               </div>
               {state && state.participants.length > 0 && (
-                <div className="mt-2.5 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
-                  {state.participants.map((p) => (
-                    <span
-                      key={p.id}
-                      className="rounded-full border border-[#DCE6F7] bg-[#F4F7FC] px-2.5 py-1 text-xs font-medium text-[#0A1F44]"
+                <>
+                  <div className="mt-2.5 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+                    {(showAllPills
+                      ? state.participants
+                      : state.participants.slice(0, 40)
+                    ).map((p) => (
+                      <span
+                        key={p.id}
+                        className="rounded-full border border-[#DCE6F7] bg-[#F4F7FC] px-2.5 py-1 text-xs font-medium text-[#0A1F44]"
+                      >
+                        {p.name}
+                      </span>
+                    ))}
+                  </div>
+                  {state.participants.length > 40 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllPills((v) => !v)}
+                      className="mt-2 text-xs font-semibold text-[#0033A0] hover:text-[#0D6EFD]"
                     >
-                      {p.name}
-                    </span>
-                  ))}
-                </div>
+                      {showAllPills
+                        ? 'Tampilkan lebih sedikit'
+                        : `Lihat semua (${state.participants.length})`}
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </section>
@@ -723,7 +758,7 @@ export default function AdminPage() {
         </div>
 
         <section className="rounded-2xl border border-[#DCE6F7] bg-white p-5 sm:p-6 shadow-xs">
-          <div className="flex items-center justify-between border-b border-[#EDF2FA] pb-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EDF2FA] pb-3.5">
             <div>
               <h2 className="font-display text-base sm:text-lg font-bold text-[#0A1F44]">
                 Semua Data Peserta
@@ -732,60 +767,90 @@ export default function AdminPage() {
                 Data lengkap peserta yang tersimpan di SQLite lokal.
               </p>
             </div>
-            <span className="tabular-nums rounded-full bg-[#EEF4FF] px-3 py-1 text-xs font-semibold text-[#0033A0] border border-[#CFE0FF]">
-              {allParticipants.length} peserta
-            </span>
+            <div className="flex items-center gap-2.5">
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setTableLimit(50);
+                }}
+                placeholder="Cari nama, perusahaan, HP..."
+                className="w-48 sm:w-64 rounded-xl border border-[#CBD5E1] bg-[#F8FAFD] px-3 py-1.5 text-xs text-[#0A1F44] placeholder:text-[#94A3B8] focus:border-[#0D6EFD] focus:bg-white focus:outline-none"
+              />
+              <span className="tabular-nums rounded-full bg-[#EEF4FF] px-3 py-1 text-xs font-semibold text-[#0033A0] border border-[#CFE0FF]">
+                {allParticipants.length} peserta
+              </span>
+            </div>
           </div>
 
-          {allParticipants.length === 0 ? (
+          {filteredParticipants.length === 0 ? (
             <p className="py-10 text-center text-sm text-[#64748B]">
-              Belum ada peserta yang mendaftar.
+              {allParticipants.length === 0
+                ? 'Belum ada peserta yang mendaftar.'
+                : 'Tidak ada peserta yang cocok dengan pencarian.'}
             </p>
           ) : (
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[#EDF2FA] text-xs font-semibold text-[#475569]">
-                    <th className="py-2.5 pr-3">No</th>
-                    <th className="py-2.5 pr-4">Nama</th>
-                    <th className="py-2.5 pr-4">Nama Perusahaan</th>
-                    <th className="py-2.5 pr-4">No. HP</th>
-                    <th className="py-2.5 pr-4">Status</th>
-                    <th className="py-2.5 text-right">Waktu Daftar</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F1F5F9]">
-                  {allParticipants.map((p, idx) => (
-                    <tr key={p.id} className="hover:bg-[#F8FAFD]">
-                      <td className="tabular-nums py-2.5 pr-3 text-xs font-medium text-[#64748B]">
-                        {idx + 1}
-                      </td>
-                      <td className="py-2.5 pr-4 font-semibold text-[#0A1F44]">
-                        {p.name}
-                      </td>
-                      <td className="py-2.5 pr-4 text-[#334155]">{p.company}</td>
-                      <td className="tabular-nums py-2.5 pr-4 text-[#334155]">
-                        {p.phone}
-                      </td>
-                      <td className="py-2.5 pr-4">
-                        {p.status === 'selected' ? (
-                          <span className="inline-flex items-center rounded-full bg-[#FFF8EB] border border-[#FFD080] px-2.5 py-0.5 text-xs font-semibold text-[#D97706]">
-                            Terpilih #{p.selectedOrder}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center rounded-full bg-[#EEF4FF] border border-[#CFE0FF] px-2.5 py-0.5 text-xs font-semibold text-[#0033A0]">
-                            Di Roda
-                          </span>
-                        )}
-                      </td>
-                      <td className="tabular-nums py-2.5 text-right text-xs text-[#64748B]">
-                        {formatTimeId(p.joinedAt)}
-                      </td>
+            <>
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-[#EDF2FA] text-xs font-semibold text-[#475569]">
+                      <th className="py-2.5 pr-3">No</th>
+                      <th className="py-2.5 pr-4">Nama</th>
+                      <th className="py-2.5 pr-4">Nama Perusahaan</th>
+                      <th className="py-2.5 pr-4">No. HP</th>
+                      <th className="py-2.5 pr-4">Status</th>
+                      <th className="py-2.5 text-right">Waktu Daftar</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F5F9]">
+                    {visibleParticipants.map((p, idx) => (
+                      <tr key={p.id} className="hover:bg-[#F8FAFD]">
+                        <td className="tabular-nums py-2.5 pr-3 text-xs font-medium text-[#64748B]">
+                          {idx + 1}
+                        </td>
+                        <td className="py-2.5 pr-4 font-semibold text-[#0A1F44]">
+                          {p.name}
+                        </td>
+                        <td className="py-2.5 pr-4 text-[#334155]">
+                          {p.company}
+                        </td>
+                        <td className="tabular-nums py-2.5 pr-4 text-[#334155]">
+                          {p.phone}
+                        </td>
+                        <td className="py-2.5 pr-4">
+                          {p.status === 'selected' ? (
+                            <span className="inline-flex items-center rounded-full bg-[#FFF8EB] border border-[#FFD080] px-2.5 py-0.5 text-xs font-semibold text-[#D97706]">
+                              Terpilih #{p.selectedOrder}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center rounded-full bg-[#EEF4FF] border border-[#CFE0FF] px-2.5 py-0.5 text-xs font-semibold text-[#0033A0]">
+                              Di Roda
+                            </span>
+                          )}
+                        </td>
+                        <td className="tabular-nums py-2.5 text-right text-xs text-[#64748B]">
+                          {formatTimeId(p.joinedAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {filteredParticipants.length > tableLimit && (
+                <div className="mt-4 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setTableLimit((n) => n + 50)}
+                    className="rounded-xl border border-[#DCE6F7] bg-[#F4F7FC] px-4 py-2 text-xs font-semibold text-[#0033A0] hover:bg-[#E8F0FE]"
+                  >
+                    Tampilkan 50 lagi ({filteredParticipants.length - tableLimit}{' '}
+                    tersisa)
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </section>
       </main>
