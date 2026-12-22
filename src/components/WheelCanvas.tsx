@@ -464,7 +464,7 @@ export function WheelCanvas({
       >
         <canvas
           ref={canvasRef}
-          aria-label="Roda Undian Rekallindo"
+          aria-label="Wheel of Spin"
           className="block select-none"
         />
       </div>

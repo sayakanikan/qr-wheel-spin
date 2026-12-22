@@ -271,7 +271,7 @@ export default function AdminPage() {
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '700 36px Inter, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('Roda Undian Rekallindo', 180, 88);
+      ctx.fillText('Wheel of Spin', 180, 88);
 
       ctx.fillStyle = '#FFD166';
       ctx.font = '600 22px Inter, sans-serif';
@@ -336,7 +336,7 @@ export default function AdminPage() {
               <h1 className="font-display text-2xl font-bold text-[#0A1F44]">
                 Masuk Admin
               </h1>
-              <p className="text-xs text-[#64748B]">Roda Undian Rekallindo</p>
+              <p className="text-xs text-[#64748B]">Wheel of Spin</p>
             </div>
           </div>
 
@@ -414,7 +414,7 @@ export default function AdminPage() {
               className="h-9 w-9 rounded-full object-contain"
             />
             <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#0A1F44]">
-              Roda Undian Rekallindo
+              Wheel of Spin
             </h1>
             <span className="rounded-full border border-[#CFE0FF] bg-[#EEF4FF] px-2.5 py-0.5 text-xs font-semibold text-[#0033A0]">
               Admin

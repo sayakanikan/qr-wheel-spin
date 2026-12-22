@@ -27,7 +27,7 @@ export default function WatchPage() {
               className="h-9 w-9 rounded-full object-contain"
             />
             <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#0A1F44]">
-              Roda Undian Rekallindo
+              Wheel of Spin
             </h1>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CFE0FF] bg-[#EEF4FF] px-2.5 py-0.5 text-xs font-semibold text-[#0033A0]">
               <span

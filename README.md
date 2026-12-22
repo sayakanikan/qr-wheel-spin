@@ -1,4 +1,4 @@
-# Roda Undian Rekallindo
+# Wheel of Spin
 
 Aplikasi Next.js Roda Undian dengan pendaftaran QR, gerbang follow Instagram `@rekallindo`, tampilan tamu (hanya lihat), dan studio admin berbahasa Indonesia.
 

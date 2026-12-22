@@ -15,7 +15,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Roda Undian Rekallindo',
+  title: 'Wheel of Spin',
   description: 'Roda undian interaktif dengan pendaftaran QR untuk Rekallindo.',
 };
 
